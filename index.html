@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Signals</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            padding: 15px;
+            color: var(--tg-theme-text-color, #222);
+            background-color: var(--tg-theme-bg-color, #fff);
+            margin: 0;
+        }
+        .container {
+            max-width: 100%;
+        }
+        .header {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: var(--tg-theme-secondary-bg-color, #f1f1f1);
+            border-radius: 10px;
+        }
+        .signal-card {
+            background-color: var(--tg-theme-secondary-bg-color, #f1f1f1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .signal-asset {
+            font-weight: bold;
+            font-size: 18px;
+        }
+        .signal-details {
+            margin-top: 8px;
+        }
+        #placeholder {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--tg-theme-hint-color, #999);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="header-container"></div>
+        <div id="signals-container"></div>
+        <div id="placeholder">
+            <h2>Данные не найдены</h2>
+            <p>Пожалуйста, вернитесь в бот и выберите рынок, чтобы сгенерировать активы.</p>
+        </div>
+    </div>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready(); // Inform Telegram that the app is ready
+
+        const headerContainer = document.getElementById('header-container');
+        const signalsContainer = document.getElementById('signals-container');
+        const placeholder = document.getElementById('placeholder');
+
+        // --- 1. Get data from URL ---
+        const urlHash = window.location.hash.substring(1); // Get string after #
+        
+        let signalsData = null;
+        let market = null;
+
+        if (urlHash.startsWith('data=')) {
+            const encodedData = urlHash.substring(5);
+            try {
+                // Decode and parse the JSON data
+                signalsData = JSON.parse(decodeURIComponent(encodedData));
+                
+                // Also get the market name from the query parameter before the #
+                const queryParams = new URLSearchParams(window.location.search);
+                market = queryParams.get('market');
+            } catch (e) {
+                console.error("Could not parse signals data:", e);
+            }
+        }
+
+        // --- 2. Display data if it exists ---
+        if (signalsData && market) {
+            placeholder.style.display = 'none'; // Hide placeholder
+
+            const headers = {
+                'forex': '💵 EF/CC/AX 💵',
+                'europe': '🇪🇺 CC/AX 🇪🇺',
+                'america': '🇺🇸 EF/CC/AX 🇺🇸'
+            };
+
+            // Display header
+            const headerElement = document.createElement('div');
+            headerElement.className = 'header';
+            headerElement.innerText = headers[market] || 'Сигналы';
+            headerContainer.appendChild(headerElement);
+
+            // Display each signal
+            signalsData.forEach(signal => {
+                const card = document.createElement('div');
+                card.className = 'signal-card';
+
+                const directionEmoji = signal.direction === 'BUY' ? '🔼' : '🔽';
+
+                card.innerHTML = `
+                    <div class="signal-asset">${signal.asset}</div>
+                    <div class="signal-details">
+                        ${signal.direction} - ${signal.points} ${directionEmoji}
+                    </div>
+                `;
+                signalsContainer.appendChild(card);
+            });
+        } else {
+            placeholder.style.display = 'block'; // Show placeholder
+        }
+
+    </script>
+</body>
+</html>
